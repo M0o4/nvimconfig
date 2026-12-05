@@ -64,7 +64,8 @@ Leader — `<Space>`.
 - **conform.nvim** ([`lua/plugins/conform.lua`](lua/plugins/conform.lua)) —
   формат на сохранении. Prettier для ts/js/html/vue/css/json/yaml/md (берётся из
   `node_modules/.bin` проекта, уважается `.prettierrc`), `stylua` для Lua,
-  `goimports`+`gofmt` для Go, LSP-formatter как fallback (например Rust).
+  `goimports`+`gofmt` для Go, `rustfmt` для Rust (напрямую, не ждёт
+  rust-analyzer; уважает `rustfmt.toml` и edition), LSP-formatter как fallback.
   Ручной формат — `<leader>fo`.
 - **ESLint** — автофиксы `<leader>fx` (`:EslintFixAll`).
 
@@ -98,6 +99,20 @@ nvim-dap + dap-ui + codelldb ([`lua/plugins/dap.lua`](lua/plugins/dap.lua),
   `<leader>dr` repl, `<leader>du` UI, `<leader>dt` terminate.
 - Rust: `<leader>rr` runnables, `<leader>rd` debuggables, `<leader>rm` expand macro,
   `<leader>rc` открыть Cargo.toml, `<leader>ca` RustLsp code action.
+
+### Cargo.toml (crates.nvim)
+
+Подсказки в `Cargo.toml` как в RustRover
+([`lua/plugins/crates.lua`](lua/plugins/crates.lua)). Работает как встроенный
+LSP, поэтому автодополнение идёт через blink, `K` и `<leader>ca` тоже работают:
+
+- автодополнение **имён крейтов**, **версий** и **фич** (`features = ["…"]`);
+- справа от зависимости показывается последняя версия, устаревшие и yanked
+  версии подсвечиваются диагностикой;
+- `K` — описание крейта / версии / фичи, `<leader>ca` — апгрейд, раскрытие в
+  таблицу и т.п.;
+- `<leader>cv` версии, `<leader>cf` фичи, `<leader>cd` зависимости крейта,
+  `<leader>cu` / `<leader>cU` обновить крейт / все крейты, `<leader>cD` docs.rs.
 
 ### Диагностика / UI
 
@@ -160,7 +175,12 @@ nvim-dap + dap-ui + codelldb ([`lua/plugins/dap.lua`](lua/plugins/dap.lua),
 brew install neovim        # 0.12.5+
 brew install git tmux lazygit
 brew install fd ripgrep fzf   # для fzf-lua (поиск файлов/по содержимому)
+brew install tree-sitter-cli  # компиляция парсеров nvim-treesitter (ветка main)
 ```
+
+> `brew install tree-sitter` ставит только **библиотеку**, CLI — это отдельная
+> формула `tree-sitter-cli`. Без неё при старте будет
+> `Error during "tree-sitter build": ENOENT ... 'tree-sitter'`.
 
 **Node.js** — через `nvm` (нужен для vtsls, Volar, eslint, prettier, Copilot):
 
@@ -171,6 +191,23 @@ nvm install 22 && nvm use 22
 **Nerd Font** — иначе иконки будут «квадратиками». Поставь любой Nerd Font
 (например из `brew install --cask font-jetbrains-mono-nerd-font`) и выбери его
 шрифтом терминала.
+
+### Первый запуск на новой машине — частые ошибки
+
+- **`tree-sitter build ... ENOENT ... 'tree-sitter'`** — не установлен CLI:
+  `brew install tree-sitter-cli`, затем перезапустить nvim (или `:TSUpdate`).
+- **`serverstart(): Failed to start server: no such file or directory. Please
+  make sure 'XDG_RUNTIME_DIR' (~/.local/run) is writeable`** (падает fzf-lua) —
+  `~/.tmux.conf` выставляет `XDG_RUNTIME_DIR=~/.local/run`, а папки нет.
+  Теперь [`init.lua`](init.lua) создаёт её сам при старте; вручную —
+  `mkdir -p ~/.local/run && chmod 700 ~/.local/run`.
+- **`prefix + G` не открывает lazygit** (окно мелькает и закрывается) —
+  tmux-neolazygit передаёт lazygit `~/Library/Application Support/lazygit/config.yml`,
+  а на новой машине его нет, и lazygit падает с `no such file or directory`.
+  Лечится один раз:
+  `mkdir -p ~/Library/Application\ Support/lazygit && touch ~/Library/Application\ Support/lazygit/config.yml`.
+- **`[Copilot.lua] Downloading Copilot server ...`** — не ошибка, при первом
+  запуске Copilot скачивает свой сервер. Потом нужен `:Copilot auth`.
 
 ### Про отслеживание новых файлов
 
@@ -186,8 +223,19 @@ LSP-клиенты текущего буфера; после перезапус�
 
 LSP-серверы и утилиты: `vtsls`, `angular-language-server`, `eslint-lsp`,
 `tailwindcss-language-server`, `vue-language-server`, `json-lsp`, `gopls`,
-`goimports`, `rust-analyzer`, `codelldb`, `lua-language-server`, `stylua`,
-`tree-sitter-cli`.
+`goimports`, `codelldb`, `lua-language-server`, `stylua`, `tree-sitter-cli`.
+
+**Rust-тулчейн** (rust-analyzer берётся из rustup, не из Mason):
+
+```bash
+rustup component add rust-analyzer rustfmt clippy rust-src
+```
+
+> rust-analyzer из Mason отстаёт от тулчейна и не может общаться с его
+> proc-macro сервером: `Failed to run proc-macro server ...
+> rust-analyzer-proc-macro-srv`, ломаются derive (`thiserror`, `serde`).
+> Поэтому в [`rustaceanvim.lua`](lua/plugins/rustaceanvim.lua) явно указан
+> `~/.cargo/bin/rust-analyzer` (он же учитывает `rust-toolchain.toml`).
 
 > Prettier и ESLint **не** ставятся глобально — берутся из `node_modules` каждого
 > проекта (уважается версия и конфиг проекта). Поэтому в проекте нужен

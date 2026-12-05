@@ -11,6 +11,18 @@ vim.g.rustaceanvim = {
     -- rustaceanvim manages rust-analyzer itself (do NOT also enable it via
     -- vim.lsp.enable). These are the rust-analyzer settings.
     server = {
+        -- Use rustup's rust-analyzer, NOT Mason's: Mason's build lags behind
+        -- the toolchain and can't talk to its proc-macro server ("Failed to
+        -- run proc-macro server ... rust-analyzer-proc-macro-srv"), which
+        -- breaks derives like thiserror::Error / serde. The rustup proxy also
+        -- respects rust-toolchain.toml. Install: rustup component add rust-analyzer
+        cmd = function()
+            local rustup_ra = vim.fn.expand("~/.cargo/bin/rust-analyzer")
+            if vim.fn.executable(rustup_ra) == 1 then
+                return { rustup_ra }
+            end
+            return { "rust-analyzer" }
+        end,
         default_settings = {
             ["rust-analyzer"] = {
                 cargo = {

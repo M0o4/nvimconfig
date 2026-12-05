@@ -22,8 +22,11 @@ require("conform").setup({
         markdown = { "prettier" },
         lua = { "stylua" },
         go = { "goimports", "gofmt" },
+        -- rustfmt directly (not via rust-analyzer): works even while RA is
+        -- still indexing. Respects rustfmt.toml and edition from Cargo.toml.
+        rust = { "rustfmt", lsp_format = "fallback" },
     },
-    -- Format automatically on save. For filetypes without a formatter above
-    -- (e.g. rust), it falls back to the LSP formatter if the server has one.
+    -- Format automatically on save. For filetypes without a formatter above,
+    -- it falls back to the LSP formatter if the server has one.
     format_on_save = { timeout_ms = 2000, lsp_format = "fallback" },
 })
